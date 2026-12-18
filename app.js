@@ -26,10 +26,14 @@ const questions = [
   {tag:'设备选择', title:'选择电气设备时，除正常运行条件外，还应考虑下列哪项？', options:['短路时的动稳定与热稳定','设备包装尺寸','设备外壳颜色','安装人员数量'], correct:0, explanation:'设备应满足正常运行的额定参数要求，并按适用条件校验短路时的动稳定和热稳定。具体校验方法需依据现行规范。'},
   {tag:'电气安全', title:'等电位联结的主要目的是什么？', options:['提高线路频率','降低同时可触及导电部分之间的电位差','增加变压器容量','代替所有保护电器'], correct:1, explanation:'等电位联结通过连接相关导电部分，降低其间可能出现的电位差；它应与其他保护措施配合使用。'}
 ];
+moreQuestions.forEach(([tag,title,options,correct,explanation])=>questions.push({tag,title,options,correct,explanation}));
 const key = 'ee-professional-progress-v1';
 let state = {direction:'supply', completed:{supply:[],generation:[]}, answered:[]};
 try { const saved=JSON.parse(localStorage.getItem(key)); if(saved && ['supply','generation'].includes(saved.direction) && Array.isArray(saved.completed?.supply) && Array.isArray(saved.completed?.generation) && Array.isArray(saved.answered)) state=saved; } catch (_) {}
-let questionIndex=0;
+state.wrong = Array.isArray(state.wrong) ? state.wrong.filter(i=>Number.isInteger(i)&&i>=0&&i<questions.length) : [];
+state.plan = Array.isArray(state.plan) ? state.plan : [];
+state.note = typeof state.note === 'string' ? state.note : '';
+let questionIndex=0; let wrongOnly=false;
 const $ = id => document.getElementById(id);
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch(_){document.querySelector('.save-status').textContent='浏览器存储不可用';}}
 function renderTopics(){
@@ -42,7 +46,7 @@ function renderTopics(){
   const number=document.createElement('span');number.className='topic-number';number.textContent=String(index+1).padStart(2,'0');
   const info=document.createElement('div');info.className='topic-info';const heading=document.createElement('strong');heading.textContent=title;const p=document.createElement('p');p.textContent=desc;info.append(heading,p);
   const button=document.createElement('button');const isDone=done.includes(index);button.className='check'+(isDone?' done':'');button.textContent=isDone?'✓ 已完成':'标记完成';button.setAttribute('aria-pressed',String(isDone));button.setAttribute('aria-label',`${title}：${isDone?'取消完成':'标记完成'}`);button.addEventListener('click',()=>{state.completed[state.direction]=isDone?done.filter(i=>i!==index):[...done,index];save();renderTopics();});
-  row.append(number,info,button);$('topicList').append(row);
+  const detail=document.createElement('details');detail.className='lesson';const summary=document.createElement('summary');summary.textContent='学习要点';const body=document.createElement('div');const first=document.createElement('p');first.textContent=lessons[state.direction][index][1];const second=document.createElement('p');second.textContent=lessons[state.direction][index][2];body.append(first,second);detail.append(summary,body);info.append(detail);row.append(number,info,button);$('topicList').append(row);
  });
  $('empty').hidden=$('topicList').children.length>0;
  const count=done.filter(i=>Number.isInteger(i)&&i>=0&&i<list.length).length;const percent=Math.round(count/list.length*100);
@@ -52,7 +56,7 @@ function renderTopics(){
 }
 function renderQuestion(){
  const q=questions[questionIndex];$('questionTag').textContent=q.tag;$('questionNumber').textContent=`${String(questionIndex+1).padStart(2,'0')} / ${String(questions.length).padStart(2,'0')}`;$('questionTitle').textContent=q.title;$('answer').hidden=true;$('answer').textContent='';$('options').replaceChildren();
- q.options.forEach((text,index)=>{const button=document.createElement('button');button.className='option';button.textContent=`${String.fromCharCode(65+index)}.  ${text}`;button.addEventListener('click',()=>{document.querySelectorAll('.option').forEach((el,i)=>{el.disabled=true;if(i===q.correct)el.classList.add('correct');else if(i===index)el.classList.add('wrong');});$('answer').textContent=`${index===q.correct?'回答正确':'再巩固一下'} · 正确答案：${String.fromCharCode(65+q.correct)}。${q.explanation}`;$('answer').hidden=false;if(!state.answered.includes(questionIndex))state.answered.push(questionIndex);$('practiceCount').textContent=state.answered.length;save();});$('options').append(button);});
+ q.options.forEach((text,index)=>{const button=document.createElement('button');button.className='option';button.textContent=`${String.fromCharCode(65+index)}.  ${text}`;button.addEventListener('click',()=>{document.querySelectorAll('.option').forEach((el,i)=>{el.disabled=true;if(i===q.correct)el.classList.add('correct');else if(i===index)el.classList.add('wrong');});$('answer').textContent=`${index===q.correct?'回答正确':'再巩固一下'} · 正确答案：${String.fromCharCode(65+q.correct)}。${q.explanation}`;$('answer').hidden=false;if(!state.answered.includes(questionIndex))state.answered.push(questionIndex); if(index!==q.correct&&!state.wrong.includes(questionIndex))state.wrong.push(questionIndex);else if(index===q.correct)state.wrong=state.wrong.filter(i=>i!==questionIndex);$('practiceCount').textContent=state.answered.length;save();});$('options').append(button);});
 }
 document.querySelectorAll('.direction-btn').forEach(button=>button.addEventListener('click',()=>{state.direction=button.dataset.direction;save();renderTopics();}));
-$('search').addEventListener('input',renderTopics);$('nextQuestion').addEventListener('click',()=>{questionIndex=(questionIndex+1)%questions.length;renderQuestion();});$('practiceCount').textContent=state.answered.length;renderTopics();renderQuestion();
+$('search').addEventListener('input',renderTopics);$('nextQuestion').addEventListener('click',()=>{if(wrongOnly && state.wrong.length){const next=state.wrong.find(i=>i>questionIndex);questionIndex=next===undefined?state.wrong[0]:next;}else{if(wrongOnly){wrongOnly=false;updateWrongMode();}questionIndex=(questionIndex+1)%questions.length;}renderQuestion();});$('practiceCount').textContent=state.answered.length;renderTopics();renderQuestion();
