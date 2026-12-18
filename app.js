@@ -26,7 +26,7 @@ const questions = [
   {tag:'设备选择', title:'选择电气设备时，除正常运行条件外，还应考虑下列哪项？', options:['短路时的动稳定与热稳定','设备包装尺寸','设备外壳颜色','安装人员数量'], correct:0, explanation:'设备应满足正常运行的额定参数要求，并按适用条件校验短路时的动稳定和热稳定。具体校验方法需依据现行规范。'},
   {tag:'电气安全', title:'等电位联结的主要目的是什么？', options:['提高线路频率','降低同时可触及导电部分之间的电位差','增加变压器容量','代替所有保护电器'], correct:1, explanation:'等电位联结通过连接相关导电部分，降低其间可能出现的电位差；它应与其他保护措施配合使用。'}
 ];
-[...moreQuestions,...additionalQuestions].forEach(([tag,title,options,correct,explanation])=>questions.push({tag,title,options,correct,explanation}));
+[...moreQuestions,...additionalQuestions,...outlineQuestions].forEach(([tag,title,options,correct,explanation])=>questions.push({tag,title,options,correct,explanation}));
 const key = 'ee-professional-progress-v1';
 let state = {direction:'supply', completed:{supply:[],generation:[]}, answered:[]};
 try { const saved=JSON.parse(localStorage.getItem(key)); if(saved && ['supply','generation'].includes(saved.direction) && Array.isArray(saved.completed?.supply) && Array.isArray(saved.completed?.generation) && Array.isArray(saved.answered)) state=saved; } catch (_) {}
